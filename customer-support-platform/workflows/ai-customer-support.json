@@ -259,7 +259,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "usmnn.shahid2008@gmail.com",
+        "sendTo": "support-operator@example.com",
         "subject": "={{ \"[Approval Required] \" + $(\"Parse AI Classification\").item.json.priority.toUpperCase() + \" support ticket: \" + $(\"Parse AI Classification\").item.json.subject }}",
         "message": "={{ \"Ticket ID: \" + $(\"Parse AI Classification\").item.json.ticket_id + \"\\nCustomer: \" + $(\"Parse AI Classification\").item.json.customer_name + \" <\" + $(\"Parse AI Classification\").item.json.customer_email + \">\\nSubject: \" + $(\"Parse AI Classification\").item.json.subject + \"\\nCategory: \" + $(\"Parse AI Classification\").item.json.category + \" | Priority: \" + $(\"Parse AI Classification\").item.json.priority + \" | Sentiment: \" + $(\"Parse AI Classification\").item.json.sentiment + \"\\n\\nSummary:\\n\" + $(\"Parse AI Classification\").item.json.ai_summary + \"\\n\\nSuggested reply:\\n\" + $(\"Parse AI Classification\").item.json.suggested_reply + \"\\n\\nApprove to send this exact reply to the customer. Reject to stop without sending.\" }}",
         "approvalOptions": {

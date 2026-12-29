@@ -58,7 +58,7 @@
         0
       ],
       "parameters": {
-        "sendTo": "usmnn.shahid2008@gmail.com",
+        "sendTo": "support-operator@example.com",
         "subject": "={{ \"[n8n INCIDENT] \" + $json.incident_title }}",
         "emailType": "text",
         "message": "={{ $json.incident_details + \"\\nOccurred at: \" + $json.occurred_at + \"\\n\\nAction required: inspect the failed execution, determine whether customer-facing side effects occurred, and recover the ticket safely.\" }}",

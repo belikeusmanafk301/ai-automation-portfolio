@@ -83,7 +83,7 @@
         0
       ],
       "parameters": {
-        "sendTo": "usmnn.shahid2008@gmail.com",
+        "sendTo": "support-operator@example.com",
         "subject": "={{ '[ACTION REQUIRED] Stale customer reply delivery — ' + $json.id }}",
         "emailType": "text",
         "message": "={{ 'A customer reply delivery has remained CLAIMED for more than 10 minutes. No automatic resend has been attempted.\\n\\nDelivery ID: ' + $json.id + '\\nTicket ID: ' + $json.ticket_id + '\\nRecipient: ' + $json.recipient + '\\nSubject: ' + $json.subject + '\\nClaimed at: ' + $json.claimed_at + '\\nAttempts: ' + $json.attempt_count + '\\n\\nREQUIRED: Search the connected Gmail Sent folder for this recipient, subject, and time. If the message exists, reconcile the delivery as SENT and save its Gmail message ID. If it does not exist, verify the provider outcome before manually resetting the record to PENDING. Never blindly resend.' }}",
