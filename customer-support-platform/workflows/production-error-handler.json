@@ -1,0 +1,108 @@
+{
+  "name": "Initial Production Error Handler",
+  "nodes": [
+    {
+      "id": "cb0cb9a9-558c-421b-932c-456c6dd3efd5",
+      "name": "Production Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e84d1f0e-9f48-4f3a-b245-2cab3e292344",
+      "name": "Prepare Incident Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "incident_title",
+              "name": "incident_title",
+              "value": "={{ \"Workflow failure: \" + ($json.workflow?.name ?? \"Unknown workflow\") }}",
+              "type": "string"
+            },
+            {
+              "id": "incident_details",
+              "name": "incident_details",
+              "value": "={{ \"Workflow: \" + ($json.workflow?.name ?? \"Unknown\") + \"\\nWorkflow ID: \" + ($json.workflow?.id ?? \"Unknown\") + \"\\nExecution ID: \" + ($json.execution?.id ?? \"Unknown\") + \"\\nFailed node: \" + ($json.execution?.lastNodeExecuted ?? \"Unknown\") + \"\\nError: \" + ($json.execution?.error?.message ?? $json.error?.message ?? \"No error message provided\") + \"\\nExecution URL: \" + ($json.execution?.url ?? \"Unavailable\") }}",
+              "type": "string"
+            },
+            {
+              "id": "occurred_at",
+              "name": "occurred_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "932e6050-db60-4557-899d-591fa9d46ed8",
+      "name": "Email Incident Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "sendTo": "usmnn.shahid2008@gmail.com",
+        "subject": "={{ \"[n8n INCIDENT] \" + $json.incident_title }}",
+        "emailType": "text",
+        "message": "={{ $json.incident_details + \"\\nOccurred at: \" + $json.occurred_at + \"\\n\\nAction required: inspect the failed execution, determine whether customer-facing side effects occurred, and recover the ticket safely.\" }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "b6994ffd-e702-444a-867a-630704b03f07"
+    }
+  ],
+  "connections": {
+    "Production Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Incident Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Incident Alert": {
+      "main": [
+        [
+          {
+            "node": "Email Incident Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Karachi",
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

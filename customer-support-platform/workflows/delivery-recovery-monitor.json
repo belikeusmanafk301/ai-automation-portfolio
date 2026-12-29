@@ -1,0 +1,185 @@
+{
+  "name": "Deduplicate recovery alerts",
+  "nodes": [
+    {
+      "id": "337bad0c-be8c-413d-a3f3-848f5db89730",
+      "name": "Every 10 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e5f605aa-3f52-4851-9c32-b4cdb53baed1",
+      "name": "Find Stale Claimed Deliveries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://gciloksviecbpbdjygbu.supabase.co/rest/v1/ticket_deliveries",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "id,ticket_id,recipient,subject,claimed_at,attempt_count,status,recovery_alerted_at"
+            },
+            {
+              "name": "status",
+              "value": "eq.CLAIMED"
+            },
+            {
+              "name": "claimed_at",
+              "value": "={{ 'lt.' + $now.minus({ minutes: 10 }).toISO() }}"
+            },
+            {
+              "name": "recovery_alerted_at",
+              "value": "is.null"
+            },
+            {
+              "name": "order",
+              "value": "claimed_at.asc"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c3d14563-8180-4656-8b5c-beff104691f7",
+      "name": "Alert Operator — Reconciliation Required",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "sendTo": "usmnn.shahid2008@gmail.com",
+        "subject": "={{ '[ACTION REQUIRED] Stale customer reply delivery — ' + $json.id }}",
+        "emailType": "text",
+        "message": "={{ 'A customer reply delivery has remained CLAIMED for more than 10 minutes. No automatic resend has been attempted.\\n\\nDelivery ID: ' + $json.id + '\\nTicket ID: ' + $json.ticket_id + '\\nRecipient: ' + $json.recipient + '\\nSubject: ' + $json.subject + '\\nClaimed at: ' + $json.claimed_at + '\\nAttempts: ' + $json.attempt_count + '\\n\\nREQUIRED: Search the connected Gmail Sent folder for this recipient, subject, and time. If the message exists, reconcile the delivery as SENT and save its Gmail message ID. If it does not exist, verify the provider outcome before manually resetting the record to PENDING. Never blindly resend.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "d5fa6f97-72d4-4120-9478-1ad5007b4fb5"
+    },
+    {
+      "id": "56b91860-42f1-4cad-b3e9-c45146602366",
+      "name": "Mark Delivery Unknown After Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://gciloksviecbpbdjygbu.supabase.co/rest/v1/ticket_deliveries?id=eq.' + $('Find Stale Claimed Deliveries').item.json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: 'UNKNOWN', recovery_alerted_at: $now.toISO(), updated_at: $now.toISO(), last_error: 'Stale CLAIMED state; operator reconciliation required. No automatic resend.' } }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "notes": "After the operator alert is sent, moves the delivery to UNKNOWN and stamps recovery_alerted_at. The record is now excluded from repeat alerts and cannot be claimed for automatic resend.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Every 10 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Find Stale Claimed Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Stale Claimed Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Alert Operator — Reconciliation Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Operator — Reconciliation Required": {
+      "main": [
+        [
+          {
+            "node": "Mark Delivery Unknown After Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Karachi",
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
